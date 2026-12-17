@@ -21,7 +21,7 @@ html,body {overflow:hidden;margin:0;padding:0;width:100%;height:100%;background:
 @keyframes light {to {opacity:.21}}
 @media(prefers-reduced-motion: reduce){#status:before,#status:after {animation:none}}
 #status>* {position:relative;z-index:1}
-img {display:block;width:min(70vw,78vh,580px);height:auto;filter:drop-shadow(1px 4px 1px #0e1736);margin:0 0 clamp(18px,6vh,48px)}
+#status img {display:block;width:min(70vw,78vh,580px);height:auto;filter:drop-shadow(1px 4px 1px #0e1736);margin:0 0 clamp(18px,6vh,48px)}
 .track {color:#ffe4aa;width:min(54vw,48vh,326px);height:3px;background:#ffe8bc38;border-radius:2px}
 .track span {display:block;width:0;height:3px;background:#ffdaa0;position:relative;transition:width .22s}
 .track span:before {content:'✦';position:absolute;top:-10px;right:-10px;font-size:20px;line-height:22px;text-shadow:0 0 8px #ffeead}
@@ -30,6 +30,12 @@ img {display:block;width:min(70vw,78vh,580px);height:auto;filter:drop-shadow(1px
 button {border:1px solid #e1bd81;border-radius:6px;background:#1e2c4d;color:#ffeabd;font:inherit;padding:9px 20px;cursor:pointer;margin:12px}
 #portrait {display:none}
 @media(orientation:portrait) and (max-aspect-ratio:4/5){#portrait {display:block;position:fixed;bottom:max(4vh,env(safe-area-inset-bottom));left:0;right:0;text-align:center;pointer-events:none}#portrait button{pointer-events:auto}}
+#photo {position:fixed;inset:0;border:0;padding:0;margin:auto;background:#0d1123;color:#ffe8bc;width:100%;height:100%;max-height:none;max-width:none;touch-action:auto;overflow:auto}
+#photo[open] {display:flex;flex-direction:column;align-items:center;justify-content:center}
+#photo img {display:block;object-fit:contain;width:auto;height:auto;max-height:calc(100% - 73px - env(safe-area-inset-bottom));max-width:96%;touch-action:auto;pointer-events:auto;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
+#photo div {display:flex;align-items:center;justify-content:center;gap:14px;min-height:60px;padding-bottom:env(safe-area-inset-bottom);font-size:clamp(12px,2vw,16px)}
+#photo button,#photo a {display:inline-block;margin:0;border:1px solid #d8be91;border-radius:4px;padding:9px 13px;color:inherit;background:#192344;text-decoration:none;cursor:pointer}
+#photo a {background:#f8dda2;color:#302231}
 </style>
 </head>
 <body>
@@ -37,20 +43,24 @@ button {border:1px solid #e1bd81;border-radius:6px;background:#1e2c4d;color:#ffe
 <div id="caption" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="portrait">横过手机，画面会大一些<br><button type="button" id="full">全屏游玩</button></div>
 <div id="status" role="status" aria-live="polite">
-  <img src="index.png?v=c4b3be48f39d" alt="我们本该如此">
+  <img src="index.png?v=6ad40e6ca82a" alt="我们本该如此">
   <div class="track" role="progressbar" aria-label="游戏加载进度" aria-valuemin="0" aria-valuemax="100"><span id="fill"></span></div>
   <div id="step">正在准备音乐和画面</div>
   <div id="tip">戴上耳机，找个舒服的位置</div>
   <button type="button" id="retry" hidden>再试一次</button>
   <noscript>请在浏览器中开启 JavaScript。</noscript>
 </div>
+<dialog id="photo" aria-label="保存生日合影">
+  <img id="print" alt="生日合影">
+  <div><span>长按合影也可以保存</span><a id="download" download>下载图片</a><button id="close-photo" type="button">返回</button></div>
+</dialog>
 <script src="index.js"></script>
 <script>
 'use strict';
 const elem = id => document.getElementById(id);
 const canvas = elem("canvas"), statusBox = elem("status"), step = elem("step"), tip = elem("tip");
-const pack = "index.pck?v=c4b3be48f39d";
-const lengths={"index.pck":29678844,"index.wasm":39514754};
+const pack = "index.pck?v=6ad40e6ca82a";
+const lengths={"index.pck":29696184,"index.wasm":39514754};
 let percent=0;
 const mobile = navigator.maxTouchPoints>0;
 if(mobile) tip.textContent="横屏游玩 · 轻触对白继续";
@@ -80,6 +90,25 @@ async function full() {
 }
 elem("full").onclick=full;
 window.gameFullscreen=full;
+// The birthday print never leaves the device. Only hold it while the dialog is open.
+const photo=elem("photo");
+if(typeof photo.showModal==="function") {
+  window.showBirthdayPhoto=(base64,name)=>{
+    const data=atob(base64),raw=new Uint8Array(data.length);
+    for (let i=0;i<data.length;i++) raw[i]=data.charCodeAt(i);
+    elem("download").download=name;
+    elem("download").href=elem("print").src=URL.createObjectURL(new Blob([raw],{type:"image/png"}));
+    photo.showModal();
+  };
+  photo.addEventListener("keydown",evt=>evt.stopPropagation());
+  elem("close-photo").onclick=()=>photo.close();
+  photo.onclose=()=>{
+    URL.revokeObjectURL(elem("print").src);
+    elem("print").removeAttribute("src");
+    elem("download").removeAttribute("href");
+    canvas.focus({preventScroll:true});
+  };
+}
 if(!document.documentElement.requestFullscreen) elem('full').hidden=true;
 (async function start(){
   if(typeof Engine!=="function") throw Error("Load index.js");
