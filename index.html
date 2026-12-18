@@ -43,7 +43,7 @@ button {border:1px solid #e1bd81;border-radius:6px;background:#1e2c4d;color:#ffe
 <div id="caption" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="portrait">横过手机，画面会大一些<br><button type="button" id="full">全屏游玩</button></div>
 <div id="status" role="status" aria-live="polite">
-  <img src="index.png?v=6ad40e6ca82a" alt="我们本该如此">
+  <img src="index.png?v=9d81c27774d1" alt="我们本该如此">
   <div class="track" role="progressbar" aria-label="游戏加载进度" aria-valuemin="0" aria-valuemax="100"><span id="fill"></span></div>
   <div id="step">正在准备音乐和画面</div>
   <div id="tip">戴上耳机，找个舒服的位置</div>
@@ -59,13 +59,14 @@ button {border:1px solid #e1bd81;border-radius:6px;background:#1e2c4d;color:#ffe
 'use strict';
 const elem = id => document.getElementById(id);
 const canvas = elem("canvas"), statusBox = elem("status"), step = elem("step"), tip = elem("tip");
-const pack = "index.pck?v=6ad40e6ca82a";
-const lengths={"index.pck":29696184,"index.wasm":39514754};
+const pack = "index.pck?v=9d81c27774d1";
+const lengths={"index.pck":31962560,"index.wasm":39514754};
 let percent=0;
 const mobile = navigator.maxTouchPoints>0;
 if(mobile) tip.textContent="横屏游玩 · 轻触对白继续";
 function progress(current,total) {
-  if(!total) return;
+  // A cached response can finish before the engine's last queued progress frame.
+  if (!statusBox.isConnected || !total) return;
   percent = Math.min(100,Math.max(percent,Math.floor(100*current/total)));
   elem("fill").style.width=percent+"%";
   elem("fill").parentElement.setAttribute("aria-valuenow",String(percent));
@@ -73,6 +74,7 @@ function progress(current,total) {
 }
 function fail(reason) {
   console.error(reason);
+  if (!statusBox.isConnected) document.body.append(statusBox);
   elem("fill").parentElement.hidden=true;
   step.textContent="画面暂时没能打开";
   tip.textContent=location.protocol==="file:"?"请从试玩链接或「开始游戏」打开。":"检查网络，或用 Safari、Edge、Chrome 打开试玩链接。";
